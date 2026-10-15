@@ -58,6 +58,9 @@ from lerobot.robots import (  # noqa: F401
 from lerobot.robots.astrabot.astrabot import Astrabot
 from lerobot.robots.astrabot.config_astrabot import AstrabotConfig
 
+from lerobot.robots.tiangong2pro.tiangong2pro import Tiangong2Pro
+from lerobot.robots.tiangong2pro.config_tiangong2pro import Tiangong2ProConfig
+
 from lerobot.scripts.server.configs import RobotClientConfig
 from lerobot.scripts.server.constants import SUPPORTED_ROBOTS
 from lerobot.scripts.server.helpers import (

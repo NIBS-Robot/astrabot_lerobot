@@ -1,6 +1,6 @@
-python3 /home/astrabot/lerobot_ws/lerobot-0.3.3/src/lerobot/scripts/server/robot_client.py \
-    --robot.type=astrabot \
-    --task="pick the blue 24-well plate from the table and place it into the brown box" \
+python3 ./src/lerobot/scripts/server/robot_client.py \
+    --robot.type=tiangong2pro \
+    --task="Sort all test tubes by color: move all red test tubes from the dark-blue rack to the orange rack first, then move all purple test tubes to the light-blue rack. Continue until all test tubes are sorted." \
     --server_address=192.168.123.246:8080 \
     --policy_type=smolvla \
     --pretrained_name_or_path=/home/nibs/lerobot_ws/lerobot-0.3.3/checkpoints/150000_0826_1652/150000/pretrained_model \

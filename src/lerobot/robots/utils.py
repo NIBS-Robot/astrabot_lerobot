@@ -41,6 +41,10 @@ def make_robot_from_config(config: RobotConfig) -> Robot:
         from .astrabot import Astrabot
 
         return Astrabot(config)
+    elif config.type == "tiangong2pro":
+        from .tiangong2pro import Tiangong2Pro
+
+        return Tiangong2Pro(config)
     elif config.type == "lekiwi":
         from .lekiwi import LeKiwi
 

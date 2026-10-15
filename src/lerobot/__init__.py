@@ -183,6 +183,7 @@ available_robots = [
 available_cameras = [
     "opencv",
     "intelrealsense",
+    "ros2",
 ]
 
 # lists all available motors from `lerobot/motors`
