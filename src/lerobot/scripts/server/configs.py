@@ -140,6 +140,10 @@ class RobotClientConfig:
     debug_visualize_queue_size: bool = field(
         default=False, metadata={"help": "Visualize the action queue size"}
     )
+    display_cameras: bool = field(
+        default=False,
+        metadata={"help": "Serve the live camera feeds as MJPEG on port 8081 (open it in a browser)"},
+    )
 
     # Verification configuration
     verify_robot_cameras: bool = field(

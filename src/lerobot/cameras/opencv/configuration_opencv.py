@@ -46,6 +46,8 @@ class OpenCVCameraConfig(CameraConfig):
         color_mode: Color mode for image output (RGB or BGR). Defaults to RGB.
         rotation: Image rotation setting (0°, 90°, 180°, or 270°). Defaults to no rotation.
         warmup_s: Time reading frames before returning from connect (in seconds)
+        fourcc: 4-character V4L2 pixel format requested from the driver (e.g. 'MJPG', 'YUYV').
+                None keeps the driver's default format. MJPG is much cheaper on USB bandwidth.
 
     Note:
         - Only 3-channel color output (RGB/BGR) is currently supported.
@@ -55,11 +57,16 @@ class OpenCVCameraConfig(CameraConfig):
     color_mode: ColorMode = ColorMode.RGB
     rotation: Cv2Rotation = Cv2Rotation.NO_ROTATION
     warmup_s: int = 1
+    fourcc: str | None = None
 
     def __post_init__(self):
         if self.color_mode not in (ColorMode.RGB, ColorMode.BGR):
             raise ValueError(
                 f"`color_mode` is expected to be {ColorMode.RGB.value} or {ColorMode.BGR.value}, but {self.color_mode} is provided."
+            )
+        if self.fourcc is not None and len(self.fourcc) != 4:
+            raise ValueError(
+                f"`fourcc` is expected to be a 4-character code like 'MJPG', but {self.fourcc} is provided."
             )
 
         if self.rotation not in (

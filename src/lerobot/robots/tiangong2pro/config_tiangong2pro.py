@@ -28,10 +28,10 @@ def tiangong2pro_cameras_config() -> dict[str, CameraConfig]:
         # Dora pipeline (`/dev/r_arm_cam` feeds the left-wrist observation and
         # vice versa).
         "left_wrist": OpenCVCameraConfig(
-            index_or_path="/dev/left_camera", fps=30, width=640, height=480
+            index_or_path="/dev/left_camera", fps=30, width=640, height=480, fourcc="MJPG"
         ),
         "right_wrist": OpenCVCameraConfig(
-            index_or_path="/dev/right_camera", fps=30, width=640, height=480
+            index_or_path="/dev/right_camera", fps=30, width=640, height=480, fourcc="MJPG"
         ),
     }
 

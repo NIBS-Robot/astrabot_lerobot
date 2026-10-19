@@ -55,14 +55,15 @@ from lerobot.robots import (  # noqa: F401
     make_robot_from_config,
 )
 
-from lerobot.robots.astrabot.astrabot import Astrabot
-from lerobot.robots.astrabot.config_astrabot import AstrabotConfig
+# from lerobot.robots.astrabot.astrabot import Astrabot
+# from lerobot.robots.astrabot.config_astrabot import AstrabotConfig
 
 from lerobot.robots.tiangong2pro.tiangong2pro import Tiangong2Pro
 from lerobot.robots.tiangong2pro.config_tiangong2pro import Tiangong2ProConfig
 
 from lerobot.scripts.server.configs import RobotClientConfig
 from lerobot.scripts.server.constants import SUPPORTED_ROBOTS
+from lerobot.scripts.server.camera_stream import CameraStreamServer
 from lerobot.scripts.server.helpers import (
     Action,
     FPSTracker,
@@ -97,6 +98,16 @@ class RobotClient:
         self.config = config
         self.robot = make_robot_from_config(config.robot)
         self.robot.connect()
+
+        self.camera_stream: CameraStreamServer | None = None
+        if config.display_cameras:
+            try:
+                self.camera_stream = CameraStreamServer(sorted(getattr(self.robot, "cameras", {})))
+                self.logger.info(
+                    f"Live camera stream ready: open http://<robot-host>:{self.camera_stream.port}/"
+                )
+            except OSError as e:
+                self.logger.warning(f"Camera stream disabled (port busy?): {e}")
 
         lerobot_features = map_robot_keys_to_lerobot_features(self.robot)
 
@@ -173,6 +184,11 @@ class RobotClient:
 
             self.stub.SendPolicyInstructions(policy_setup)
 
+            # Every policy (re)initialization starts from the robot's initial pose.
+            if hasattr(self.robot, "reset"):
+                self.logger.info("Returning robot to its initial pose...")
+                self.robot.reset()
+
             self.shutdown_event.clear()
 
             return True
@@ -184,6 +200,9 @@ class RobotClient:
     def stop(self):
         """Stop the robot client"""
         self.shutdown_event.set()
+
+        if self.camera_stream is not None:
+            self.camera_stream.close()
 
         self.robot.disconnect()
         self.logger.debug("Robot disconnected")
@@ -482,11 +501,24 @@ class RobotClient:
             if self._ready_to_send_observation():
                 _captured_observation = self.control_loop_observation(task, verbose)
 
+            """Control loop: (3) Feeding the live camera view, when requested"""
+            if self.camera_stream is not None:
+                self.publish_camera_frames()
+
             self.logger.info(f"Control loop (ms): {(time.perf_counter() - control_loop_start) * 1000:.2f}")
             # Dynamically adjust sleep time to maintain the desired control frequency
             time.sleep(max(0, self.config.environment_dt - (time.perf_counter() - control_loop_start)))
 
         return _captured_observation, _performed_action
+
+    def publish_camera_frames(self) -> None:
+        """Pushes the latest frame of every robot camera into the MJPEG camera stream."""
+        for name, cam in getattr(self.robot, "cameras", {}).items():
+            try:
+                frame = cam.async_read(timeout_ms=100)
+            except Exception:
+                continue  # camera hiccup, the next tick publishes again
+            self.camera_stream.publish(name, frame)
 
 
 @draccus.wrap()

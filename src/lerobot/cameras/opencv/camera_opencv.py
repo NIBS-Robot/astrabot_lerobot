@@ -115,6 +115,7 @@ class OpenCVCamera(Camera):
         self.fps = config.fps
         self.color_mode = config.color_mode
         self.warmup_s = config.warmup_s
+        self.fourcc = config.fourcc
 
         self.videocapture: cv2.VideoCapture | None = None
 
@@ -181,7 +182,7 @@ class OpenCVCamera(Camera):
 
     def _configure_capture_settings(self) -> None:
         """
-        Applies the specified FPS, width, and height settings to the connected camera.
+        Applies the specified fourcc, FPS, width, and height settings to the connected camera.
 
         This method attempts to set the camera properties via OpenCV. It checks if
         the camera successfully applied the settings and raises an error if not.
@@ -200,10 +201,10 @@ class OpenCVCamera(Camera):
         if not self.is_connected:
             raise DeviceNotConnectedError(f"Cannot configure settings for {self} as it is not connected.")
 
-        if self.fps is None:
-            self.fps = self.videocapture.get(cv2.CAP_PROP_FPS)
-        else:
-            self._validate_fps()
+        # fourcc and size first: each VIDIOC_S_FMT resets what the driver negotiated
+        # before (including fps), so fps is applied last.
+        if self.fourcc is not None:
+            self._validate_fourcc()
 
         default_width = int(round(self.videocapture.get(cv2.CAP_PROP_FRAME_WIDTH)))
         default_height = int(round(self.videocapture.get(cv2.CAP_PROP_FRAME_HEIGHT)))
@@ -216,6 +217,22 @@ class OpenCVCamera(Camera):
                 self.capture_width, self.capture_height = default_width, default_height
         else:
             self._validate_width_and_height()
+
+        if self.fps is None:
+            self.fps = self.videocapture.get(cv2.CAP_PROP_FPS)
+        else:
+            self._validate_fps()
+
+    def _validate_fourcc(self) -> None:
+        """Validates and sets the camera's pixel format (e.g. MJPG, YUYV)."""
+        code = int(cv2.VideoWriter_fourcc(*self.fourcc))
+        if not self.videocapture.set(cv2.CAP_PROP_FOURCC, code):
+            raise RuntimeError(f"{self} failed to set fourcc={self.fourcc}.")
+
+        actual_code = int(round(self.videocapture.get(cv2.CAP_PROP_FOURCC)))
+        if actual_code != code:
+            actual = "".join(chr((actual_code >> (8 * i)) & 0xFF) for i in range(4))
+            raise RuntimeError(f"{self} failed to set fourcc={self.fourcc} (actual={actual}).")
 
     def _validate_fps(self) -> None:
         """Validates and sets the camera's frames per second (FPS)."""

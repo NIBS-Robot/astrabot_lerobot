@@ -87,6 +87,10 @@ class Tiangong2Pro(Robot):
         for cam in self.cameras.values():
             cam.connect()
 
+    def reset(self) -> None:
+        """Return both arms to the initial joint pose (same as the teleop long-press-B reset)."""
+        self.robot_controller.reset()
+
     @property
     def is_calibrated(self) -> bool:
         return True

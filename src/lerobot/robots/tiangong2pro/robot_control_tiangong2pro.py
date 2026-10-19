@@ -118,6 +118,7 @@ class Tiangong2ProRobotController(Node):
 
         self.tf_broadcaster = TransformBroadcaster(self)
         self._last_vr_tf_time = 0.0
+        self._joint_states_received = False
 
         self.create_subscription(JointState, "/joint_states", self._joint_states_callback, 10)
 
@@ -315,7 +316,7 @@ class Tiangong2ProRobotController(Node):
         publisher = self.pub_dict.get(f'{side}_gripper')
         if publisher is not None:
             msg = Float64()
-            msg.data = gripper_position
+            msg.data = self.gripper_state[side]['cmd']
             publisher.publish(msg)
 
     def step_teleop(self):
@@ -472,6 +473,7 @@ class Tiangong2ProRobotController(Node):
         self.ee_states[side]['vr_ee_pose'] = self.ee_states[side]['current_ee_pose']
 
     def _joint_states_callback(self, msg):
+        self._joint_states_received = True
         joint_configs = [
             ('left', self.LEFT_JOINTS_NAME),
             ('right', self.RIGHT_JOINTS_NAME),
@@ -492,6 +494,12 @@ class Tiangong2ProRobotController(Node):
         tiangong2pro_hardware forwards to the vendor driver, and the saved
         robot state is then rewritten to the initial pose.
         """
+        # Interpolating from the all-zero defaults would command a large jump.
+        if not self._joint_states_received:
+            raise RuntimeError(
+                "[tiangong2pro_robot_controller]: no /joint_states received yet, refusing to reset."
+            )
+
         start = np.array([self.joint_positions[side] for side in ('left', 'right')], dtype=float)
         target = np.array([self.INITIAL_JOINTS[side] for side in ('left', 'right')], dtype=float)
 
