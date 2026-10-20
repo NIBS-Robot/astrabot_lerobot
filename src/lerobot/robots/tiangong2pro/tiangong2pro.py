@@ -15,6 +15,7 @@
 # limitations under the License.
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from functools import cached_property
 from typing import Any
 
@@ -119,9 +120,11 @@ class Tiangong2Pro(Robot):
         obs["observation_states_gripper_left"] = float(state["gripper_l"])
         obs["observation_states_gripper_right"] = float(state["gripper_r"])
 
-        # Camera images
-        for cam_name, cam in self.cameras.items():
-            obs[cam_name] = cam.async_read()
+        # Read cameras concurrently; async_read waits for a fresh frame.
+        if self.cameras:
+            with ThreadPoolExecutor(max_workers=len(self.cameras)) as executor:
+                futures = {name: executor.submit(cam.async_read) for name, cam in self.cameras.items()}
+                obs.update({name: future.result() for name, future in futures.items()})
         return obs
 
 

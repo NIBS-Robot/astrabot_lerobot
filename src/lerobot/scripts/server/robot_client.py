@@ -37,6 +37,7 @@ import pickle  # nosec
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pprint import pformat
 from queue import Queue
@@ -513,10 +514,20 @@ class RobotClient:
 
     def publish_camera_frames(self) -> None:
         """Pushes the latest frame of every robot camera into the MJPEG camera stream."""
-        for name, cam in getattr(self.robot, "cameras", {}).items():
+        cameras = getattr(self.robot, "cameras", {})
+        if not cameras:
+            return
+
+        def read(cam):
             try:
-                frame = cam.async_read(timeout_ms=100)
+                return cam.async_read(timeout_ms=100)
             except Exception:
+                return None
+
+        with ThreadPoolExecutor(max_workers=len(cameras)) as executor:
+            frames = list(executor.map(read, cameras.values()))
+        for name, frame in zip(cameras, frames):
+            if frame is None:
                 continue  # camera hiccup, the next tick publishes again
             self.camera_stream.publish(name, frame)
 
